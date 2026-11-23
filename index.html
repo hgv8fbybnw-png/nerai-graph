@@ -72,7 +72,7 @@ label select{flex:1;min-width:0;padding:0 8px}
       <button data-t="他" style="background:#e8862a">その他</button>
     </div>
   </div>
-  <div class="row" id="selRow"><button id="riDel">選んだ棒を消す</button><button id="riIns">前に1本足す</button></div>
+  <div class="row" id="selRow"><button id="riDel">選んだ棒を消す</button><button id="riIns">左に1本足す</button></div>
   <div class="row"><button id="riArrow">連の矢印</button><button id="riUndo">戻す</button><button id="riClear">全部消す</button></div>
   <div class="row"><label>棒の上限<select id="riMax"><option value="1000">1000G</option><option value="1500">1500G</option><option value="2000">2000G</option><option value="3000">3000G</option></select></label></div>
 </section>
@@ -132,7 +132,7 @@ function setHint(t) { $('hint').textContent = t; }
 function defaultHint() {
   setHint(S.tab === 'sa'
     ? '指でおさえて、ずらして、離した所に点が置かれます。まちがえたら「戻す」'
-    : '数字を打って種類を押す＝棒が1本ふえる（左が新しい）　棒をタップ＝選んで書きかえ');
+    : '数字を打って種類を押す＝いちばん左に1本ふえる（左が新しい）　棒をタップ＝選んで書きかえ');
 }
 function toHalf(s) { return String(s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim(); }
 function normLabel(s) { s = toHalf(s); return /^\d+$/.test(s) ? s + '連' : s.slice(0, 8); }
@@ -393,7 +393,11 @@ function commit(type) {
   } else snap();
   if (type === '現在' || (sel && sel.kind === 'cur')) S.ri.cur = g;
   else if (sel) S.ri.list[sel.i] = {type, g};
-  else S.ri.list.push({type, g});
+  else {
+    // 新しい当たりはいちばん左（「現在」のすぐ右）に入れ、前からの棒と矢印は右へずらす
+    S.ri.list.unshift({type, g});
+    S.ri.arrows = S.ri.arrows.map(a => ({...a, from: a.from + 1, to: a.to + 1}));
+  }
   sel = null; num = ''; defaultHint(); changed();
 }
 function delSel() {
