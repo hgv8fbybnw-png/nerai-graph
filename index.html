@@ -36,7 +36,7 @@ label select{flex:1;min-width:0;padding:0 8px}
 .keys button{font-size:22px;min-height:52px}
 .types{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:6px}
 .types button{border:none;color:#fff;font-size:17px;padding:0;white-space:nowrap}
-/* 版3：台ごとの種類（ST/B・初当B・初当/神堕・GG・SGG）。打った数字はそのまま上の数字の欄を使う */
+/* 版3：台ごとの種類（ST/B・初当B・初当/神堕・GG・SGG）。打った数字はそのまま上の数字の欄を使う。版4：色を写真のデータカウンターに合わせた */
 .types.more{grid-template-columns:repeat(3,1fr);grid-template-rows:none;margin:0 0 10px}
 .types.more button{font-size:16px}
 .make{width:100%;min-height:56px;font-size:17px;background:var(--red);border-color:var(--red);color:#fff;margin-top:4px}
@@ -76,10 +76,10 @@ label select{flex:1;min-width:0;padding:0 8px}
     </div>
   </div>
   <div class="types more">
-    <button data-t="ST/B" style="background:#8a5cf6">ST/B</button>
-    <button data-t="初当B" style="background:#8a5cf6">初当B</button>
-    <button data-t="初当/神堕" style="background:#8a5cf6">初当/神堕</button>
-    <button data-t="GG" style="background:#8a5cf6">GG</button>
+    <button data-t="ST/B" style="background:#7442c8">ST/B</button>
+    <button data-t="初当B" style="background:#6b93ad">初当B</button>
+    <button data-t="初当/神堕" style="background:#6b93ad">初当/神堕</button>
+    <button data-t="GG" style="background:#7442c8">GG</button>
     <button data-t="SGG" style="background:#e5484d">SGG</button>
   </div>
   <div class="row" id="selRow"><button id="riDel">選んだ棒を消す</button><button id="riIns">左に1本足す</button></div>
@@ -106,7 +106,10 @@ const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Got
 const BG = '#0b1022';
 const TODAY = '#ff4d4d';
 const TYPE_COLOR = {AT: '#8a5cf6', CZ: '#2f7bea', BIG: '#e5484d', REG: '#22a065',
-  'ST/B': '#8a5cf6', '初当B': '#8a5cf6', '初当/神堕': '#8a5cf6', GG: '#8a5cf6', SGG: '#e5484d'};   // 版3：データカウンターの写真に合わせて紫、SGGだけ赤（オーナー「SGG（赤色）」）
+  'ST/B': '#7442c8', '初当B': '#6b93ad', '初当/神堕': '#6b93ad', GG: '#7442c8', SGG: '#e5484d'};   // 版4：札の色はオーナーが送ったデータカウンターの写真3枚から測った（ST/B・GGは紫、初当B・初当/神堕は薄い青）。SGGは赤（オーナー「SGG（赤色）」）
+// 版4：この5つの棒は、写真のデータカウンターと同じく高さで色が変わる（〜250Gは青、〜500Gは緑、その上は黄）。札の色とは別（オーナー「送った写真3枚の色と合わせて欲しい」）
+const BAND_TYPES = new Set(['ST/B', '初当B', '初当/神堕', 'GG', 'SGG']);
+const BANDS = [[0, 250, '#12b5e0'], [250, 500, '#3fd61a'], [500, Infinity, '#d8d020']];
 const OTHER_COLOR = '#e8862a', CUR_COLOR = '#56627e';
 const KEY = 'nerai-graph-v1';
 
@@ -322,7 +325,15 @@ function drawRi(exp) {
     const r = Math.floor(n / RI.COLS), c = n % RI.COLS, y0 = RI.TOP + r * RI.ROWH, bt = y0 + 74, bb = y0 + 320;
     const cx = RI.L + c * cw + cw / 2, col = s.kind === 'cur' ? CUR_COLOR : (TYPE_COLOR[s.type] || OTHER_COLOR);
     const h = s.g <= 0 ? 4 : Math.max(8, (bb - bt) * Math.min(s.g, max) / max);
-    ctx.fillStyle = col; ctx.fillRect(cx - 32, bb - h, 64, h);
+    if (s.kind !== 'cur' && BAND_TYPES.has(s.type)) {
+      const v = Math.min(s.g, max); let yPrev = bb;
+      if (s.g <= 0) { ctx.fillStyle = BANDS[0][2]; ctx.fillRect(cx - 32, bb - h, 64, h); }
+      else BANDS.forEach(([a, z, c]) => {
+        if (v <= a) return;
+        const yTop = v <= z ? bb - h : bb - (bb - bt) * z / max;
+        ctx.fillStyle = c; ctx.fillRect(cx - 32, yTop, 64, yPrev - yTop); yPrev = yTop;
+      });
+    } else { ctx.fillStyle = col; ctx.fillRect(cx - 32, bb - h, 64, h); }
     if (s.g > max) {
       ctx.fillStyle = '#ffd23f'; ctx.beginPath();
       ctx.moveTo(cx, bt - 16); ctx.lineTo(cx + 18, bt + 4); ctx.lineTo(cx - 18, bt + 4); ctx.closePath(); ctx.fill();
